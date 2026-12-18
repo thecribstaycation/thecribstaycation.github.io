@@ -49,6 +49,12 @@ summary{cursor:pointer;font-weight:500}
 .sheet dd{margin:0;text-align:right}
 .sheet hr{border:0;border-top:1.5px solid var(--navy);margin:12px 0}
 .sheet .big{font-weight:700;font-size:18px}
+.qrs{margin-top:8px}
+.qr{display:block;width:100%;max-width:150px;margin:8px 0;border:1.5px solid var(--line);border-radius:8px}
+.qrrow{display:flex;gap:12px;justify-content:center;margin:10px 0}
+.qrrow figure{margin:0;text-align:center;flex:1;max-width:180px}
+.qrrow img{width:100%;border:1.5px solid var(--line);border-radius:8px}
+.qrrow figcaption{font-size:13px;font-weight:500;margin-top:4px}
 [hidden]{display:none!important}
 @media print{body>*:not(#rcpt){display:none!important}#rcpt{position:static;background:#fff;padding:0}.noprint{display:none!important}.sheet{max-width:none;border-radius:0}}
 </style>
@@ -67,9 +73,14 @@ summary{cursor:pointer;font-weight:500}
 <main id="app" hidden>
   <div class="top"><h1>Bookings</h1>
     <div class="row"><button id="refresh">Refresh</button><button id="out">Sign out</button></div></div>
-  <details><summary>Payment details for quote messages</summary>
+  <details><summary>Payment details and QR codes</summary>
     <label for="pay">Pasted into every quote message. Saved in this browser only.</label>
-    <textarea id="pay" placeholder="GCash: name · number&#10;Bank: bank · name · account number"></textarea></details>
+    <textarea id="pay" placeholder="GCash: name · number&#10;Bank: bank · name · account number"></textarea>
+    <div class="two qrs">
+      <div class="qrbox" data-k="gcash"><label>GCash QR (PNG)</label><input type="file" accept="image/*"><img class="qr" alt="GCash QR preview" hidden><button type="button" class="x" hidden>Remove</button></div>
+      <div class="qrbox" data-k="bank"><label>Bank QR (PNG)</label><input type="file" accept="image/*"><img class="qr" alt="Bank QR preview" hidden><button type="button" class="x" hidden>Remove</button></div>
+    </div>
+    <p class="mute">QR codes are saved in this browser only. They appear on the quote image, not the receipt.</p></details>
   <details><summary>Block dates (walk-in, owner stay, maintenance)</summary>
     <div class="two"><div><label for="bi">From</label><input id="bi" type="date"></div><div><label for="bo">Until (check-out day)</label><input id="bo" type="date"></div></div>
     <label for="bn">Note</label><input id="bn" type="text" placeholder="Host block" maxlength="60">
@@ -128,6 +139,34 @@ $('#out').onclick = logout;
 $('#refresh').onclick = load;
 $('#pay').value = localStorage.getItem('crib_pay') || '';
 $('#pay').addEventListener('input', e => localStorage.setItem('crib_pay', e.target.value));
+
+const QR = { gcash: localStorage.getItem('crib_qr_gcash'), bank: localStorage.getItem('crib_qr_bank') };
+function qrUI(k) {
+  const box = document.querySelector(`.qrbox[data-k="${k}"]`), img = box.querySelector('img'), rm = box.querySelector('button');
+  img.hidden = rm.hidden = !QR[k]; if (QR[k]) img.src = QR[k];
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/png'));
+    };
+    img.onerror = rej; img.src = u;
+  });
+}
+document.querySelectorAll('.qrbox').forEach(box => {
+  const k = box.dataset.k; qrUI(k);
+  box.querySelector('input').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { QR[k] = await shrink(f); localStorage.setItem('crib_qr_' + k, QR[k]); qrUI(k); }
+    catch (x) { alert('Could not save that image. Try another PNG.'); }
+    e.target.value = '';
+  });
+  box.querySelector('button').onclick = () => { QR[k] = null; localStorage.removeItem('crib_qr_' + k); qrUI(k); };
+});
 
 function start() { $('#login').hidden = true; $('#app').hidden = false; load(); clearInterval(timer); timer = setInterval(load, 60000); }
 async function load() {
@@ -219,9 +258,10 @@ function sheet(b, kind, qv, dv) {
   rows += `<dt>Early check-in</dt><dd>${peso(c.early)}</dd><dt>Late check-out</dt><dd>${peso(c.late)}</dd>`;
   if (adj) rows += `<dt>Adjustment</dt><dd>${adj < 0 ? '−' : ''}${peso(Math.abs(adj))}</dd>`;
   const pay = $('#pay').value.trim();
+  const qrBlock = QR.gcash || QR.bank ? `<div class="qrrow">${QR.gcash ? `<figure><img src="${QR.gcash}" alt="GCash QR"><figcaption>GCash</figcaption></figure>` : ''}${QR.bank ? `<figure><img src="${QR.bank}" alt="Bank QR"><figcaption>Bank transfer</figcaption></figure>` : ''}</div>` : '';
   const tail = rc
     ? `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Paid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Confirmed</b></dd></dl><p class="mute">Thank you for booking directly with the owner. 🤎</p>`
-    : `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Unpaid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Pending downpayment</b></dd></dl><hr><p><b>To confirm your booking, send your downpayment to:</b></p><div style="white-space:pre-line">${esc(pay)}</div><p class="mute">Please send a screenshot of your payment. Your booking is confirmed only once we have received and acknowledged your downpayment. The downpayment is non-refundable.</p>`;
+    : `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Unpaid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Pending downpayment</b></dd></dl><hr><p><b>To confirm your booking, send your downpayment to:</b></p><div style="white-space:pre-line">${esc(pay)}</div>${qrBlock}<p class="mute">Please send a screenshot of your payment. Your booking is confirmed only once we have received and acknowledged your downpayment. The downpayment is non-refundable.</p>`;
   $('#sheet').innerHTML = `<h2>The Crib Airbnb &amp; Staycation</h2><div class="mute">San Fernando, Pampanga · ${rc ? 'Booking receipt' : 'Booking request and quote'} ${esc(b.ref)}</div><hr>
   <dl><dt>Name</dt><dd>${esc(b.guest_name)}</dd><dt>Contact</dt><dd>${esc(b.contact_number)}</dd><dt>Guests</dt><dd>${b.guests}</dd>
   <dt>Check-in</dt><dd>${pdY(b.check_in_date)}, ${tl(b.check_in_time)}</dd><dt>Check-out</dt><dd>${pdY(b.check_out_date)}, ${tl(b.check_out_time)}</dd></dl><hr>
