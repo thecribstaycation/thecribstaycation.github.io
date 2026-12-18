@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book The Crib | San Fernando, Pampanga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14243a;--paper:#f3f2ee;--card:#fff;--brown:#7a5640;--line:#d9d6cd;--mute:#6b7280;--bad:#b3261e;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--navy);font:400 16px/1.5 Lexend,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 22px}
+.bar{height:10px;background:var(--navy);margin:0 0 6px}
+section{border-top:2px solid var(--navy);padding:18px 0 6px}
+h2{font-size:18px;margin:0 0 12px;font-weight:700}
+label,.lab{display:block;font-weight:500;font-size:14px;margin:12px 0 5px}
+input[type=text],input[type=tel],select,textarea{width:100%;font:inherit;color:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card)}
+textarea{min-height:84px;resize:vertical}
+:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1 1 0;min-width:56px;padding:11px 8px;text-align:center;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card);font:inherit;color:inherit;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.cal{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700}
+.cal-h button{width:38px;height:38px;border:0;background:var(--paper);border-radius:50%;font-size:18px;cursor:pointer;color:var(--navy)}
+.cal-h button:disabled{opacity:.3;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.dow{font-size:12px;color:var(--mute);padding:4px 0}
+.d{-webkit-tap-highlight-color:transparent;aspect-ratio:1;border:0;border-radius:8px;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0}
+.d:disabled{color:#c3c0b6;cursor:default}
+.d.taken{background:#ebe9e3;color:#a09d92;text-decoration:line-through}
+.d.range{background:#e4e8ef;border-radius:0}
+.d.sel{background:var(--navy);color:#fff;text-decoration:none}
+.key{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.sum{margin:12px 0 0;font-weight:500}
+.msg{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--navy);flex:none}
+.est{background:var(--navy);color:#fff;border-radius:var(--r);padding:16px 18px;margin:6px 0 0}
+.est dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px}
+.est dt{opacity:.85}.est dd{margin:0;text-align:right}
+.est .tot{font-size:20px;font-weight:700;border-top:1px solid #ffffff55;margin-top:6px;padding-top:8px}
+.est p{margin:10px 0 0;font-size:13px;opacity:.8}
+.go{width:100%;margin-top:18px;padding:15px;border:0;border-radius:var(--r);background:var(--brown);color:#fff;font:700 17px Lexend,system-ui,sans-serif;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.hp{position:absolute;left:-9999px}
+.done{border:2px solid var(--navy);border-radius:var(--r);background:var(--card);padding:26px 22px;margin-top:20px}
+.done h2{font-size:22px}
+.ref{display:inline-block;font:700 22px/1 Lexend,sans-serif;letter-spacing:.08em;background:var(--paper);padding:10px 14px;border-radius:8px;margin:6px 0 12px}
+a.go{display:block;text-align:center;text-decoration:none}
+.alt{display:block;width:100%;margin-top:10px;padding:14px;border:1.5px solid var(--navy);border-radius:var(--r);background:var(--card);color:var(--navy);font:500 16px Lexend,system-ui,sans-serif;cursor:pointer}
+.ts{margin-top:14px;min-height:65px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="bar"></div>
+<h1>Book The Crib</h1>
+<p class="sub">A private house in San Fernando, Pampanga. Book directly with the owner. Send your request and we’ll reply with your quote and payment details.</p>
+
+<form id="f" novalidate>
+<section>
+  <h2>1. Your details</h2>
+  <label for="name">Full name</label>
+  <input id="name" type="text" autocomplete="name" maxlength="100" required>
+  <label for="phone">Contact number</label>
+  <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX" maxlength="20" required>
+  <span class="lab">Best way to reach you</span>
+  <div class="row" id="pref">
+    <button type="button" class="chip" data-v="messenger" aria-pressed="true">Messenger</button>
+    <button type="button" class="chip" data-v="text" aria-pressed="false">Text</button>
+    <button type="button" class="chip" data-v="viber" aria-pressed="false">Viber</button>
+  </div>
+</section>
+
+<section>
+  <h2>2. Guests</h2>
+  <div class="row" id="guests"></div>
+  <p class="hint">Rate covers up to 4 guests. Each extra guest (max 2) is ₱250 per night.</p>
+</section>
+
+<section>
+  <h2>3. Stay dates</h2>
+  <div class="cal">
+    <div class="cal-h"><button type="button" id="prev" aria-label="Previous month">‹</button><span id="mlabel"></span><button type="button" id="next" aria-label="Next month">›</button></div>
+    <div class="grid" id="cal"></div>
+    <div class="key"><span><i style="background:var(--navy)"></i>Your dates</span><span><i style="background:#ebe9e3"></i>Booked</span></div>
+  </div>
+  <p class="sum" id="sum">Tap your check-in date, then your check-out date.</p>
+  <p class="msg" id="calmsg" role="alert"></p>
+  <div class="two">
+    <div><label for="ciT">Check-in time</label><select id="ciT"></select></div>
+    <div><label for="coT">Check-out time</label><select id="coT"></select></div>
+  </div>
+  <p class="hint">Standard check-in is 2:00 PM and check-out is 12:00 NN. Other times cost extra and need the host’s approval. Check-out after 6:00 PM is charged as a full night.</p>
+</section>
+
+<section>
+  <h2>4. Requests</h2>
+  <label class="chk"><input type="checkbox" id="pets">We’re bringing pets</label>
+  <label class="chk"><input type="checkbox" id="vis">We’ll have day visitors</label>
+  <label class="chk"><input type="checkbox" id="evt">We’re planning a party or event</label>
+  <label for="req">Anything else? (optional)</label>
+  <textarea id="req" maxlength="1000" placeholder="Pets, day visitors, or parties need the host’s approval. Tell us the details here."></textarea>
+</section>
+
+<section>
+  <h2>5. Your estimate</h2>
+  <div class="est"><dl id="est"></dl><p>This is an estimate. We’ll send your final quote after reviewing your request. The 50% downpayment is non-refundable, and rescheduling is allowed within 3 days after booking confirmation, subject to availability. A refundable ₱1,000 security deposit is collected at check-in.</p></div>
+</section>
+
+<section>
+  <label class="chk"><input type="checkbox" id="rules">I’ve read and agree to the <a id="rl" href="rules.html" target="_blank" rel="noopener">house rules</a>.</label>
+  <p class="hint">We use your details only to handle your booking.</p>
+  <input class="hp" id="site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div id="ts" class="ts"></div>
+  <p class="msg" id="err" role="alert"></p>
+  <button class="go" id="go" type="submit">Send booking request</button>
+</section>
+</form>
+
+<div class="done" id="done" hidden>
+  <h2>Request sent</h2>
+  <div class="ref" id="ref"></div>
+  <p>The booking form has been sent to the host. Wait for the downpayment quote and bank details to confirm your booking :)</p>
+  <p class="hint">Keep your reference code and quote it when you message us. Questions? Call or text 0976 452 7984.</p>
+  <a class="go" id="fb" href="#">Back to our Facebook page</a>
+  <button type="button" class="alt" id="again">Make another request</button>
+</div>
+</main>
+
+<script>
+// ===== SETTINGS: paste your publishable key below =====
+const SUPABASE_URL = 'https://bpfkhqdbppziuqoqtbmi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Fj-FTSzVi6SJ0x-6apxRbA_-_7K_7D4';
+const RULES_URL = 'rules.html';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGwSC-zn5DaV3y63';
+const FB_URL = 'https://www.facebook.com/profile.php?id=61597185572442'; // your Facebook page link (or your m.me link)
+// ======================================================
+
+const RATE = 1999, EXTRA = 250, BASE_GUESTS = 4, STD_IN = 14, STD_OUT = 12;
+const $ = s => document.querySelector(s);
+const peso = n => '₱' + n.toLocaleString('en-PH');
+const pad = n => String(n).padStart(2, '0');
+const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+const toD = s => { const [a, b, c] = s.split('-').map(Number); return new Date(Date.UTC(a, b - 1, c)); };
+const add = (s, n) => { const d = toD(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const nights = (a, b) => Math.round((toD(b) - toD(a)) / 864e5);
+const pretty = s => toD(s).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const hr = h => `${(h % 12) || 12}:00 ${h < 12 ? 'AM' : h === 12 ? 'NN' : 'PM'}`;
+
+const now = new Date();
+const today = iso(now.getFullYear(), now.getMonth(), now.getDate());
+const S = { ci: null, co: null, guests: 4, pref: 'messenger', y: now.getFullYear(), m: now.getMonth(), blocked: [] };
+$('#rl').href = RULES_URL;
+
+async function rpc(fn, body) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const t = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((t && t.message) || 'ERROR');
+  return t;
+}
+const taken = d => S.blocked.some(b => b.check_in_date <= d && d < b.check_out_date);
+
+async function submitBooking(token, booking) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/smooth-endpoint`, {
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, booking })
+  });
+  const t = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((t && t.message) || 'ERROR');
+  return t;
+}
+window.initTs = () => { S.ts = turnstile.render('#ts', { sitekey: TURNSTILE_SITE_KEY }); };
+$('#fb').href = FB_URL; $('#again').onclick = () => location.reload();
+
+// guests
+for (let g = 1; g <= 6; g++) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = g; b.dataset.v = g;
+  b.setAttribute('aria-pressed', g === S.guests);
+  $('#guests').append(b);
+}
+function chips(sel, key) {
+  $(sel).addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    S[key] = key === 'guests' ? +b.dataset.v : b.dataset.v;
+    $(sel).querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+    estimate();
+  });
+}
+chips('#pref', 'pref'); chips('#guests', 'guests');
+
+// times
+for (let h = 8; h <= 22; h++) $('#ciT').append(new Option(hr(h), h, h === STD_IN, h === STD_IN));
+for (let h = 8; h <= 18; h++) $('#coT').append(new Option(hr(h), h, h === STD_OUT, h === STD_OUT));
+$('#ciT').addEventListener('change', estimate);
+$('#coT').addEventListener('change', estimate);
+
+// calendar
+function calMsg(t) { $('#calmsg').textContent = t || ''; }
+function render() {
+  const first = new Date(S.y, S.m, 1), days = new Date(S.y, S.m + 1, 0).getDate();
+  $('#mlabel').textContent = first.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+  $('#prev').disabled = S.y === now.getFullYear() && S.m === now.getMonth();
+  let h = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<div class="dow">${x}</div>`).join('');
+  h += '<div></div>'.repeat(first.getDay());
+  for (let d = 1; d <= days; d++) {
+    const k = iso(S.y, S.m, d), c = ['d'];
+    if (taken(k)) c.push('taken');
+    if (S.ci && S.co && k > S.ci && k < S.co) c.push('range');
+    if (k === S.ci || k === S.co) c.push('sel');
+    h += `<button type="button" class="${c.join(' ')}" data-d="${k}" ${k < today ? 'disabled' : ''}>${d}</button>`;
+  }
+  $('#cal').innerHTML = h;
+  const n = S.ci && S.co ? nights(S.ci, S.co) : 0;
+  $('#sum').textContent = n ? `${pretty(S.ci)} to ${pretty(S.co)} · ${n} night${n > 1 ? 's' : ''}`
+    : S.ci ? `Check-in ${pretty(S.ci)}. Now tap your check-out date.` : 'Tap your check-in date, then your check-out date.';
+  estimate();
+}
+$('#cal').addEventListener('click', e => {
+  const b = e.target.closest('.d'); if (!b || b.disabled) return;
+  const d = b.dataset.d; calMsg('');
+  if (!S.ci || S.co || d <= S.ci) {
+    if (taken(d)) { calMsg('That night is already booked. Pick another check-in date.'); return; }
+    S.ci = d; S.co = null;
+  } else {
+    for (let n = S.ci; n < d; n = add(n, 1)) {
+      if (taken(n)) { calMsg('Your stay would overlap a booked night. Please choose other dates.'); S.ci = S.co = null; render(); return; }
+    }
+    S.co = d;
+  }
+  render();
+});
+$('#prev').onclick = () => { S.m--; if (S.m < 0) { S.m = 11; S.y--; } render(); };
+$('#next').onclick = () => {
+  if ((S.y - now.getFullYear()) * 12 + S.m - now.getMonth() >= 12) return;
+  S.m++; if (S.m > 11) { S.m = 0; S.y++; } render();
+};
+
+// estimate
+function estimate() {
+  const n = S.ci && S.co ? nights(S.ci, S.co) : 0;
+  if (!n) { $('#est').innerHTML = '<dt>Choose your dates to see an estimate.</dt><dd></dd>'; return; }
+  const ci = +$('#ciT').value, co = +$('#coT').value;
+  const early = ci < STD_IN ? (STD_IN - ci) * 300 : 0;
+  const lh = co - STD_OUT, late = lh <= 0 ? 0 : lh <= 3 ? lh * 300 : 1000;
+  const extra = Math.max(0, S.guests - BASE_GUESTS) * EXTRA * n;
+  const total = n * RATE + extra + early + late;
+  let r = `<dt>Stay (${n} × ${peso(RATE)})</dt><dd>${peso(n * RATE)}</dd>`;
+  if (extra) r += `<dt>Extra guests (${S.guests - BASE_GUESTS} × ${peso(EXTRA)} × ${n})</dt><dd>${peso(extra)}</dd>`;
+  if (early) r += `<dt>Early check-in</dt><dd>${peso(early)}</dd>`;
+  if (late) r += `<dt>Late check-out</dt><dd>${peso(late)}</dd>`;
+  r += `<dt class="tot">Estimated total</dt><dd class="tot">${peso(total)}</dd>`;
+  r += `<dt>50% downpayment</dt><dd>${peso(Math.ceil(total / 2))}</dd>`;
+  $('#est').innerHTML = r;
+}
+
+// load availability
+async function loadBlocked() {
+  try { S.blocked = await rpc('get_blocked_stays'); }
+  catch (e) { calMsg('We couldn’t load the availability. Refresh the page, or message us to check your dates.'); }
+  render();
+}
+
+// submit
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = t => { $('#err').textContent = t || ''; };
+  err('');
+  if ($('#name').value.trim().length < 2) return err('Enter your full name.');
+  if ($('#phone').value.replace(/\D/g, '').length < 7) return err('Enter a valid contact number.');
+  if (!S.ci || !S.co) return err('Choose your check-in and check-out dates.');
+  if (!$('#rules').checked) return err('Please agree to the house rules.');
+  if ($('#site').value) { $('#f').hidden = true; $('#done').hidden = false; $('#ref').textContent = 'SENT'; return; }
+  const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
+  if (!token) return err('Please complete the verification below.');
+  const btn = $('#go'); btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const ref = await submitBooking(token, {
+      p_name: $('#name').value, p_contact: $('#phone').value.trim(), p_preferred_contact: S.pref,
+      p_guests: S.guests, p_check_in: S.ci, p_check_out: S.co,
+      p_check_in_time: pad($('#ciT').value) + ':00', p_check_out_time: pad($('#coT').value) + ':00',
+      p_pets: $('#pets').checked, p_visitors: $('#vis').checked, p_event: $('#evt').checked,
+      p_requests: $('#req').value.trim() || null, p_rules_accepted: true
+    });
+    $('#ref').textContent = ref;
+    $('#f').hidden = true; $('#done').hidden = false; window.scrollTo(0, 0);
+  } catch (ex) {
+    if (ex.message.includes('DATES_UNAVAILABLE')) { err('Sorry, those dates were just taken. Please choose other dates.'); S.ci = S.co = null; loadBlocked(); }
+    else if (ex.message.includes('CAPTCHA_FAILED')) err('Verification failed. Please try again.');
+    else if (ex.message.includes('DATE_IN_PAST')) err('Check-in can’t be in the past.');
+    else err('Something went wrong. Please try again, or text us at 0976 452 7984.');
+    btn.disabled = false; btn.textContent = 'Send booking request';
+    if (window.turnstile) turnstile.reset(S.ts);
+  }
+});
+
+loadBlocked();
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=initTs" async defer></script>
+</body>
+</html>

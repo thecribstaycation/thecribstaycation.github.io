@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>The Crib | Host</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14243a;--paper:#f3f2ee;--card:#fff;--brown:#7a5640;--line:#d9d6cd;--mute:#6b7280;--bad:#b3261e;--ok:#1f7a4d;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--navy);font:400 15px/1.5 Lexend,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0}
+input,select,textarea{width:100%;font:inherit;color:inherit;padding:10px 11px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card)}
+textarea{min-height:64px;resize:vertical}
+label{display:block;font-weight:500;font-size:13px;margin:10px 0 4px}
+:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:var(--r);border:1.5px solid var(--navy);background:var(--card);color:var(--navy);padding:9px 14px}
+button.p{background:var(--navy);color:#fff}
+button.b{background:var(--brown);border-color:var(--brown);color:#fff}
+button.x{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:wait}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tab{padding:8px 12px;font-size:14px}
+.tab[aria-pressed=true]{background:var(--navy);color:#fff}
+.err{color:var(--bad);font-size:14px;min-height:1px;margin:8px 0}
+details{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:500}
+.bk{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:12px 0}
+.bk h3{margin:0;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ref{font-weight:700;letter-spacing:.06em;background:var(--paper);border-radius:6px;padding:1px 8px;font-size:13px}
+.st{font-size:12px;border:1.5px solid var(--navy);border-radius:20px;padding:0 9px}
+.st.confirmed{color:var(--ok);border-color:var(--ok)}
+.st.cancelled,.st.expired{color:var(--mute);border-color:var(--mute)}
+.bk p{margin:4px 0}
+.mute{color:var(--mute);font-size:13px}
+.flag{display:inline-block;background:#fdeccf;border-radius:6px;padding:0 8px;font-size:13px;margin:2px 4px 2px 0}
+.req{background:var(--paper);border-radius:8px;padding:8px 10px;margin:8px 0;white-space:pre-wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#login{max-width:340px;margin:12vh auto 0}
+#rcpt{position:fixed;inset:0;background:#14243acc;overflow:auto;padding:20px 12px;z-index:9}
+.sheet{max-width:420px;margin:0 auto;background:#fff;border-radius:var(--r);padding:24px 22px}
+.sheet h2{margin:0 0 2px;font-size:22px}
+.sheet dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:12px 0}
+.sheet dd{margin:0;text-align:right}
+.sheet hr{border:0;border-top:1.5px solid var(--navy);margin:12px 0}
+.sheet .big{font-weight:700;font-size:18px}
+[hidden]{display:none!important}
+@media print{body>*:not(#rcpt){display:none!important}#rcpt{position:static;background:#fff;padding:0}.noprint{display:none!important}.sheet{max-width:none;border-radius:0}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<form id="login">
+  <h1>The Crib</h1>
+  <p class="mute">Host login</p>
+  <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+  <p class="err" id="lerr" role="alert"></p>
+  <button class="p" style="width:100%">Sign in</button>
+</form>
+
+<main id="app" hidden>
+  <div class="top"><h1>Bookings</h1>
+    <div class="row"><button id="refresh">Refresh</button><button id="out">Sign out</button></div></div>
+  <details><summary>Payment details for quote messages</summary>
+    <label for="pay">Pasted into every quote message. Saved in this browser only.</label>
+    <textarea id="pay" placeholder="GCash: name · number&#10;Bank: bank · name · account number"></textarea></details>
+  <details><summary>Block dates (walk-in, owner stay, maintenance)</summary>
+    <div class="two"><div><label for="bi">From</label><input id="bi" type="date"></div><div><label for="bo">Until (check-out day)</label><input id="bo" type="date"></div></div>
+    <label for="bn">Note</label><input id="bn" type="text" placeholder="Host block" maxlength="60">
+    <p class="err" id="berr" role="alert"></p>
+    <button class="p" id="bgo" type="button">Block these dates</button></details>
+  <div class="tabs" id="tabs"></div>
+  <p class="err" id="err" role="alert"></p>
+  <div id="list"></div>
+</main>
+
+<div id="rcpt" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+// ===== SETTINGS: paste your publishable key below =====
+const URL_ = 'https://bpfkhqdbppziuqoqtbmi.supabase.co';
+const KEY = 'sb_publishable_Fj-FTSzVi6SJ0x-6apxRbA_-_7K_7D4';
+// ======================================================
+const RATE = 1999, EXTRA = 250, BASE = 4, DEP = 1000;
+const $ = s => document.querySelector(s);
+const peso = n => '₱' + Math.round(n).toLocaleString('en-PH');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toD = s => { const [a, b, c] = s.split('-').map(Number); return new Date(Date.UTC(a, b - 1, c)); };
+const nightsOf = (a, b) => Math.round((toD(b) - toD(a)) / 864e5);
+const pd = s => toD(s).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const pdY = s => toD(s).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const hrs = t => +t.slice(0, 2);
+const tl = t => { const h = hrs(t); return `${(h % 12) || 12}:00 ${h < 12 ? 'AM' : h === 12 ? 'NN' : 'PM'}`; };
+let sess = JSON.parse(localStorage.getItem('crib_sess') || 'null'), data = [], tab = 'pending', timer;
+
+async function auth(grant, body) {
+  const r = await fetch(`${URL_}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign in failed');
+  sess = { access_token: j.access_token, refresh_token: j.refresh_token };
+  localStorage.setItem('crib_sess', JSON.stringify(sess));
+}
+async function api(path, opt = {}, retry = true) {
+  const r = await fetch(URL_ + path, { ...opt, headers: { apikey: KEY, Authorization: 'Bearer ' + sess.access_token, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  if (r.status === 401 && retry) {
+    try { await auth('refresh_token', { refresh_token: sess.refresh_token }); }
+    catch (e) { logout('Session expired. Sign in again.'); throw new Error('Session expired.'); }
+    return api(path, opt, false);
+  }
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) throw new Error(((j && (j.message || j.msg)) || 'Request failed') + ' (' + r.status + ')');
+  return j;
+}
+function logout(msg) { localStorage.removeItem('crib_sess'); sess = null; clearInterval(timer); $('#app').hidden = true; $('#login').hidden = false; $('#lerr').textContent = msg || ''; }
+
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault(); $('#lerr').textContent = '';
+  try { await auth('password', { email: $('#em').value.trim(), password: $('#pw').value }); start(); }
+  catch (ex) { $('#lerr').textContent = ex.message; }
+});
+$('#out').onclick = logout;
+$('#refresh').onclick = load;
+$('#pay').value = localStorage.getItem('crib_pay') || '';
+$('#pay').addEventListener('input', e => localStorage.setItem('crib_pay', e.target.value));
+
+function start() { $('#login').hidden = true; $('#app').hidden = false; load(); clearInterval(timer); timer = setInterval(load, 60000); }
+async function load() {
+  try { data = await api('/rest/v1/bookings?select=*&order=check_in_date.asc'); $('#err').textContent = ''; render(); }
+  catch (ex) { $('#err').textContent = ex.message + (/permission denied/i.test(ex.message) ? ' (run the GRANT statement in Supabase SQL)' : ''); }
+}
+
+const TABS = [['pending', 'New requests', ['pending']], ['quoted', 'Quoted', ['quoted']], ['confirmed', 'Confirmed', ['confirmed']], ['past', 'Past / cancelled', ['completed', 'cancelled', 'expired']]];
+function calc(b) {
+  const n = nightsOf(b.check_in_date, b.check_out_date), ci = hrs(b.check_in_time), co = hrs(b.check_out_time);
+  const stay = n * RATE, extra = Math.max(0, b.guests - BASE) * EXTRA * n, early = ci < 14 ? (14 - ci) * 300 : 0;
+  const lh = co - 12, late = lh <= 0 ? 0 : lh <= 3 ? lh * 300 : 1000;
+  return { n, stay, extra, early, late, sum: stay + extra + early + late };
+}
+function render() {
+  $('#tabs').innerHTML = TABS.map(([k, l, st]) => `<button class="tab" data-t="${k}" aria-pressed="${k === tab}">${l} (${data.filter(b => st.includes(b.status)).length})</button>`).join('');
+  const st = TABS.find(t => t[0] === tab)[2];
+  let rows = data.filter(b => st.includes(b.status));
+  if (tab === 'past') rows = rows.reverse();
+  $('#list').innerHTML = rows.length ? rows.map(card).join('') : '<p class="mute">Nothing here.</p>';
+}
+function card(b) {
+  const c = calc(b), q = b.quoted_total ?? c.sum, d = b.downpayment_amount ?? Math.ceil(q / 2);
+  const flags = [b.has_pets && 'Pets', b.has_day_visitors && 'Day visitors', b.has_event && 'Party / event'].filter(Boolean).map(f => `<span class="flag">${f}</span>`).join('');
+  const open = ['pending', 'quoted', 'confirmed'].includes(b.status);
+  return `<article class="bk" data-id="${b.id}">
+  <h3>${esc(b.guest_name)} <span class="ref">${esc(b.ref)}</span> <span class="st ${b.status}">${b.status}</span></h3>
+  <p><a href="tel:${esc(b.contact_number)}">${esc(b.contact_number)}</a> <span class="mute">· prefers ${esc(b.preferred_contact)}</span></p>
+  <p><b>${pd(b.check_in_date)}, ${tl(b.check_in_time)}</b> to <b>${pd(b.check_out_date)}, ${tl(b.check_out_time)}</b><br><span class="mute">${c.n} night${c.n > 1 ? 's' : ''} · ${b.guests} guest${b.guests > 1 ? 's' : ''} · estimate ${peso(c.sum)}</span></p>
+  ${flags ? `<p>${flags}</p>` : ''}${b.requests ? `<div class="req">${esc(b.requests)}</div>` : ''}
+  ${open ? `<div class="two"><div><label>Quote total (₱)</label><input type="number" min="0" class="q" value="${q}"></div>
+  <div><label>Downpayment (₱)</label><input type="number" min="0" class="d" value="${d}"></div></div>
+  <label>Host notes</label><textarea class="n">${esc(b.host_notes || '')}</textarea>` : ''}
+  <div class="acts">
+    ${open ? `<button data-a="msg">Copy quote message</button>` : ''}
+    ${b.status === 'pending' || b.status === 'quoted' ? `<button class="p" data-a="quote">Save quote</button><button data-a="qimg">Quote image</button><button class="b" data-a="confirm">Downpayment received</button>` : ''}
+    ${b.status === 'confirmed' ? `<button class="p" data-a="save">Save</button><button class="b" data-a="complete">Mark completed</button>` : ''}
+    ${b.status === 'confirmed' || b.status === 'completed' ? `<button data-a="receipt">Receipt image</button>` : ''}
+    ${open ? `<button class="x" data-a="cancel">Cancel booking</button>` : ''}
+  </div></article>`;
+}
+$('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) { tab = t.dataset.t; render(); } });
+$('#list').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-a]'); if (!btn) return;
+  const el = btn.closest('.bk'), b = data.find(x => x.id === el.dataset.id), a = btn.dataset.a;
+  const val = k => el.querySelector(k);
+  const fields = () => ({ quoted_total: +val('.q').value, downpayment_amount: +val('.d').value, host_notes: val('.n').value.trim() || null });
+  try {
+    if (a === 'msg') return copyMsg(b, +val('.q').value, +val('.d').value);
+    if (a === 'qimg') return sheet(b, 'quote', +val('.q').value, +val('.d').value);
+    if (a === 'receipt') return sheet(b, 'receipt');
+    if (a === 'cancel' && !confirm(`Cancel ${b.guest_name}'s booking? This frees the dates.`)) return;
+    btn.disabled = true;
+    const body = a === 'quote' ? { ...fields(), status: 'quoted' }
+      : a === 'confirm' ? { ...fields(), status: 'confirmed', downpayment_paid: true }
+      : a === 'save' ? fields()
+      : a === 'complete' ? { status: 'completed' } : { status: 'cancelled' };
+    await api(`/rest/v1/bookings?id=eq.${b.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+    if (a === 'confirm') tab = 'confirmed';
+    await load();
+  } catch (ex) { $('#err').textContent = ex.message; btn.disabled = false; }
+});
+
+async function copyMsg(b, q, d) {
+  const c = calc(b), first = b.guest_name.trim().split(/\s+/)[0];
+  const t = `Hi ${first}! Thanks for booking The Crib 🤎
+
+Stay: ${pd(b.check_in_date)}, ${tl(b.check_in_time)} to ${pd(b.check_out_date)}, ${tl(b.check_out_time)} (${c.n} night${c.n > 1 ? 's' : ''})
+Guests: ${b.guests}
+Total: ${peso(q)}
+50% downpayment to confirm: ${peso(d)} (non-refundable)
+Balance due on or before check-in: ${peso(q - d)}
+Refundable security deposit at check-in: ${peso(DEP)}
+
+Send your downpayment to:
+${$('#pay').value.trim() || '[add your payment details in the settings above]'}
+
+Please send a screenshot of your payment so I can confirm your booking. Thank you!`;
+  try { await navigator.clipboard.writeText(t); $('#err').textContent = ''; alert('Quote message copied. Paste it into Messenger, Text, or Viber.'); }
+  catch (e) { prompt('Copy this message:', t); }
+}
+
+function sheet(b, kind, qv, dv) {
+  const c = calc(b), rc = kind === 'receipt';
+  const total = rc ? (b.quoted_total ?? c.sum) : (qv || b.quoted_total || c.sum);
+  const d = rc ? (b.downpayment_amount ?? Math.ceil(total / 2)) : (dv || Math.ceil(total / 2)), adj = total - c.sum;
+  let rows = `<dt>Stay: ${c.n} × ${peso(RATE)}</dt><dd>${peso(c.stay)}</dd>`;
+  rows += `<dt>Additional guests: ${Math.max(0, b.guests - BASE)} × ${peso(EXTRA)} × ${c.n}</dt><dd>${peso(c.extra)}</dd>`;
+  rows += `<dt>Early check-in</dt><dd>${peso(c.early)}</dd><dt>Late check-out</dt><dd>${peso(c.late)}</dd>`;
+  if (adj) rows += `<dt>Adjustment</dt><dd>${adj < 0 ? '−' : ''}${peso(Math.abs(adj))}</dd>`;
+  const pay = $('#pay').value.trim();
+  const tail = rc
+    ? `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Paid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Confirmed</b></dd></dl><p class="mute">Thank you for booking directly with the owner. 🤎</p>`
+    : `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Unpaid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Pending downpayment</b></dd></dl><hr><p><b>To confirm your booking, send your downpayment to:</b></p><div style="white-space:pre-line">${esc(pay)}</div><p class="mute">Please send a screenshot of your payment. Your booking is confirmed only once we have received and acknowledged your downpayment. The downpayment is non-refundable.</p>`;
+  $('#sheet').innerHTML = `<h2>The Crib Airbnb &amp; Staycation</h2><div class="mute">San Fernando, Pampanga · ${rc ? 'Booking receipt' : 'Booking request and quote'} ${esc(b.ref)}</div><hr>
+  <dl><dt>Name</dt><dd>${esc(b.guest_name)}</dd><dt>Contact</dt><dd>${esc(b.contact_number)}</dd><dt>Guests</dt><dd>${b.guests}</dd>
+  <dt>Check-in</dt><dd>${pdY(b.check_in_date)}, ${tl(b.check_in_time)}</dd><dt>Check-out</dt><dd>${pdY(b.check_out_date)}, ${tl(b.check_out_time)}</dd></dl><hr>
+  <dl>${rows}<dt class="big">Total</dt><dd class="big">${peso(total)}</dd></dl><hr>${tail}
+  <div class="row noprint"><button class="p" id="dl" onclick="saveImg()" disabled>Preparing image…</button><button onclick="window.print()">Print / PDF</button><button onclick="$('#rcpt').hidden=true">Close</button></div>`;
+  $('#rcpt').hidden = false;
+  prep(`The-Crib-${rc ? 'receipt' : 'quote'}-${b.ref}.png`);
+}
+let imgBlob = null, imgName = '';
+const touch = matchMedia('(pointer:coarse)').matches;
+async function prep(name) {
+  const btn = $('#dl'); imgBlob = null; imgName = name;
+  btn.disabled = true; btn.textContent = 'Preparing image…';
+  try {
+    if (document.fonts) await document.fonts.ready;
+    $('#rcpt').scrollTop = 0;
+    const cv = await html2canvas($('#sheet'), {
+      scale: 2, backgroundColor: '#ffffff',
+      ignoreElements: e => e.classList && e.classList.contains('noprint'),
+      onclone: d => {
+        d.querySelector('#rcpt').style.cssText = 'position:static;background:#fff;padding:0;overflow:visible';
+        d.querySelectorAll('body > *:not(#rcpt)').forEach(x => x.style.display = 'none');
+      }
+    });
+    imgBlob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    btn.textContent = touch ? 'Share or save image' : 'Download image'; btn.disabled = false;
+  } catch (e) { btn.textContent = 'Image failed. Use Print / PDF'; }
+}
+async function saveImg() {
+  if (!imgBlob) return;
+  const file = new File([imgBlob], imgName, { type: 'image/png' });
+  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(imgBlob), a = document.createElement('a');
+  a.href = url; a.download = imgName; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+$('#bgo').onclick = async () => {
+  const i = $('#bi').value, o = $('#bo').value, err = $('#berr'); err.textContent = '';
+  if (!i || !o || o <= i) return err.textContent = 'Choose a start date and a later check-out date.';
+  try {
+    await api('/rest/v1/bookings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ guest_name: $('#bn').value.trim() || 'Host block', contact_number: '0000000', guests: 1, check_in_date: i, check_out_date: o, status: 'confirmed', rules_accepted: true, preferred_contact: 'text', host_notes: 'Manual block' }) });
+    $('#bi').value = $('#bo').value = $('#bn').value = ''; tab = 'confirmed'; await load();
+  } catch (ex) { err.textContent = /no_overlapping/.test(ex.message) ? 'Those dates overlap an existing booking.' : ex.message; }
+};
+
+if (sess) start();
+</script>
+</body>
+</html>
