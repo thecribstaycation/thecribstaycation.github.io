@@ -55,6 +55,7 @@ summary{cursor:pointer;font-weight:500}
 .qrrow figure{margin:0;text-align:center;flex:1;max-width:180px}
 .qrrow img{width:100%;border:1.5px solid var(--line);border-radius:8px}
 .qrrow figcaption{font-size:13px;font-weight:500;margin-top:4px}
+.flag.warn{background:#fde4e1;color:var(--bad)}
 [hidden]{display:none!important}
 @media print{body>*:not(#rcpt){display:none!important}#rcpt{position:static;background:#fff;padding:0}.noprint{display:none!important}.sheet{max-width:none;border-radius:0}}
 </style>
@@ -168,7 +169,7 @@ document.querySelectorAll('.qrbox').forEach(box => {
   box.querySelector('button').onclick = () => { QR[k] = null; localStorage.removeItem('crib_qr_' + k); qrUI(k); };
 });
 
-function start() { $('#login').hidden = true; $('#app').hidden = false; load(); clearInterval(timer); timer = setInterval(load, 60000); }
+function start() { $('#login').hidden = true; $('#app').hidden = false; load(); clearInterval(timer); timer = setInterval(() => { if (!document.activeElement?.closest('#list')) load(); }, 60000); }
 async function load() {
   try { data = await api('/rest/v1/bookings?select=*&order=check_in_date.asc'); $('#err').textContent = ''; render(); }
   catch (ex) { $('#err').textContent = ex.message + (/permission denied/i.test(ex.message) ? ' (run the GRANT statement in Supabase SQL)' : ''); }
@@ -192,12 +193,16 @@ function card(b) {
   const c = calc(b), q = b.quoted_total ?? c.sum, d = b.downpayment_amount ?? Math.ceil(q / 2);
   const flags = [b.has_pets && 'Pets', b.has_day_visitors && 'Day visitors', b.has_event && 'Party / event'].filter(Boolean).map(f => `<span class="flag">${f}</span>`).join('');
   const open = ['pending', 'quoted', 'confirmed'].includes(b.status);
+  const ov = ['pending', 'quoted'].includes(b.status) ? data.filter(x => x.id !== b.id && x.check_in_date < b.check_out_date && b.check_in_date < x.check_out_date && ['pending', 'quoted', 'confirmed'].includes(x.status)) : [];
+  const nc = ov.filter(x => x.status === 'confirmed').length, no = ov.length - nc;
+  const warn = nc ? `<p class="flag warn">Overlaps a confirmed booking. These dates are no longer available.</p>` : no ? `<p class="flag warn">${no} other open request${no > 1 ? 's' : ''} for overlapping dates. First to pay gets the dates.</p>` : '';
   return `<article class="bk" data-id="${b.id}">
   <h3>${esc(b.guest_name)} <span class="ref">${esc(b.ref)}</span> <span class="st ${b.status}">${b.status}</span></h3>
   <p><a href="tel:${esc(b.contact_number)}">${esc(b.contact_number)}</a> <span class="mute">· prefers ${esc(b.preferred_contact)}</span></p>
   <p><b>${pd(b.check_in_date)}, ${tl(b.check_in_time)}</b> to <b>${pd(b.check_out_date)}, ${tl(b.check_out_time)}</b><br><span class="mute">${c.n} night${c.n > 1 ? 's' : ''} · ${b.guests} guest${b.guests > 1 ? 's' : ''} · estimate ${peso(c.sum)}</span></p>
-  ${flags ? `<p>${flags}</p>` : ''}${b.requests ? `<div class="req">${esc(b.requests)}</div>` : ''}
-  ${open ? `<div class="two"><div><label>Quote total (₱)</label><input type="number" min="0" class="q" value="${q}"></div>
+  ${warn}${flags ? `<p>${flags}</p>` : ''}${b.requests ? `<div class="req">${esc(b.requests)}</div>` : ''}
+  ${open ? `<div style="max-width:150px"><label>Guests (total)</label><input type="number" min="1" max="10" class="g" value="${b.guests}"></div>
+  <div class="two"><div><label>Quote total (₱)</label><input type="number" min="0" class="q" value="${q}"></div>
   <div><label>Downpayment (₱)</label><input type="number" min="0" class="d" value="${d}"></div></div>
   <label>Host notes</label><textarea class="n">${esc(b.host_notes || '')}</textarea>` : ''}
   <div class="acts">
@@ -209,14 +214,21 @@ function card(b) {
   </div></article>`;
 }
 $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) { tab = t.dataset.t; render(); } });
+$('#list').addEventListener('input', e => {
+  if (!e.target.classList.contains('g')) return;
+  const el = e.target.closest('.bk'), b = data.find(x => x.id === el.dataset.id), g = +e.target.value;
+  if (!b || g < 1) return;
+  const c = calc({ ...b, guests: g });
+  el.querySelector('.q').value = c.sum; el.querySelector('.d').value = Math.ceil(c.sum / 2);
+});
 $('#list').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-a]'); if (!btn) return;
   const el = btn.closest('.bk'), b = data.find(x => x.id === el.dataset.id), a = btn.dataset.a;
   const val = k => el.querySelector(k);
-  const fields = () => ({ quoted_total: +val('.q').value, downpayment_amount: +val('.d').value, host_notes: val('.n').value.trim() || null });
+  const fields = () => ({ guests: +val('.g').value, quoted_total: +val('.q').value, downpayment_amount: +val('.d').value, host_notes: val('.n').value.trim() || null });
   try {
-    if (a === 'msg') return copyMsg(b, +val('.q').value, +val('.d').value);
-    if (a === 'qimg') return sheet(b, 'quote', +val('.q').value, +val('.d').value);
+    if (a === 'msg') return copyMsg({ ...b, guests: +val('.g').value || b.guests }, +val('.q').value, +val('.d').value);
+    if (a === 'qimg') return sheet({ ...b, guests: +val('.g').value || b.guests }, 'quote', +val('.q').value, +val('.d').value);
     if (a === 'receipt') return sheet(b, 'receipt');
     if (a === 'cancel' && !confirm(`Cancel ${b.guest_name}'s booking? This frees the dates.`)) return;
     btn.disabled = true;
@@ -227,7 +239,7 @@ $('#list').addEventListener('click', async e => {
     await api(`/rest/v1/bookings?id=eq.${b.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
     if (a === 'confirm') tab = 'confirmed';
     await load();
-  } catch (ex) { $('#err').textContent = ex.message; btn.disabled = false; }
+  } catch (ex) { $('#err').textContent = /no_overlapping|exclusion/i.test(ex.message) ? 'These dates are already confirmed for another booking. Cancel or change one of them first.' : ex.message; btn.disabled = false; }
 });
 
 async function copyMsg(b, q, d) {
@@ -244,7 +256,7 @@ Refundable security deposit at check-in: ${peso(DEP)}
 Send your downpayment to:
 ${$('#pay').value.trim() || '[add your payment details in the settings above]'}
 
-Please send a screenshot of your payment so I can confirm your booking. Thank you!`;
+Please send a screenshot of your payment so I can confirm your booking. Dates are reserved first-come, first-served once the downpayment is received. Thank you!`;
   try { await navigator.clipboard.writeText(t); $('#err').textContent = ''; alert('Quote message copied. Paste it into Messenger, Text, or Viber.'); }
   catch (e) { prompt('Copy this message:', t); }
 }
@@ -261,7 +273,7 @@ function sheet(b, kind, qv, dv) {
   const qrBlock = QR.gcash || QR.bank ? `<div class="qrrow">${QR.gcash ? `<figure><img src="${QR.gcash}" alt="GCash QR"><figcaption>GCash</figcaption></figure>` : ''}${QR.bank ? `<figure><img src="${QR.bank}" alt="Bank QR"><figcaption>Bank transfer</figcaption></figure>` : ''}</div>` : '';
   const tail = rc
     ? `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Paid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Confirmed</b></dd></dl><p class="mute">Thank you for booking directly with the owner. 🤎</p>`
-    : `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Unpaid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Pending downpayment</b></dd></dl><hr><p><b>To confirm your booking, send your downpayment to:</b></p><div style="white-space:pre-line">${esc(pay)}</div>${qrBlock}<p class="mute">Please send a screenshot of your payment. Your booking is confirmed only once we have received and acknowledged your downpayment. The downpayment is non-refundable.</p>`;
+    : `<dl><dt>Downpayment (50%)</dt><dd>${peso(d)}</dd><dt>Downpayment status</dt><dd>Unpaid</dd><dt>Balance due on or before check-in</dt><dd>${peso(total - d)}</dd><dt>Refundable security deposit at check-in</dt><dd>${peso(DEP)}</dd><dt>Booking confirmation</dt><dd><b>Pending downpayment</b></dd></dl><hr><p><b>To confirm your booking, send your downpayment to:</b></p><div style="white-space:pre-line">${esc(pay)}</div>${qrBlock}<p class="mute">Please send a screenshot of your payment. Your booking is confirmed only once we have received and acknowledged your downpayment. Dates are reserved first-come, first-served. The downpayment is non-refundable.</p>`;
   $('#sheet').innerHTML = `<h2>The Crib Airbnb &amp; Staycation</h2><div class="mute">San Fernando, Pampanga · ${rc ? 'Booking receipt' : 'Booking request and quote'} ${esc(b.ref)}</div><hr>
   <dl><dt>Name</dt><dd>${esc(b.guest_name)}</dd><dt>Contact</dt><dd>${esc(b.contact_number)}</dd><dt>Guests</dt><dd>${b.guests}</dd>
   <dt>Check-in</dt><dd>${pdY(b.check_in_date)}, ${tl(b.check_in_time)}</dd><dt>Check-out</dt><dd>${pdY(b.check_out_date)}, ${tl(b.check_out_time)}</dd></dl><hr>
