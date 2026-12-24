@@ -278,39 +278,52 @@ function sheet(b, kind, qv, dv) {
   <dl><dt>Name</dt><dd>${esc(b.guest_name)}</dd><dt>Contact</dt><dd>${esc(b.contact_number)}</dd><dt>Guests</dt><dd>${b.guests}</dd>
   <dt>Check-in</dt><dd>${pdY(b.check_in_date)}, ${tl(b.check_in_time)}</dd><dt>Check-out</dt><dd>${pdY(b.check_out_date)}, ${tl(b.check_out_time)}</dd></dl><hr>
   <dl>${rows}<dt class="big">Total</dt><dd class="big">${peso(total)}</dd></dl><hr>${tail}
-  <div class="row noprint"><button class="p" id="dl" onclick="saveImg()" disabled>Preparing image…</button><button onclick="window.print()">Print / PDF</button><button onclick="$('#rcpt').hidden=true">Close</button></div>`;
+  <div class="row noprint"><button class="p" id="dl" onclick="saveImg()" disabled>Preparing image…</button><button id="vw" onclick="viewImg()" disabled>View image</button><button onclick="window.print()">Print / PDF</button><button onclick="$('#rcpt').hidden=true">Close</button></div><p class="mute noprint" id="imgerr"></p>`;
   $('#rcpt').hidden = false;
   prep(`The-Crib-${rc ? 'receipt' : 'quote'}-${b.ref}.png`);
 }
 let imgBlob = null, imgName = '';
 const touch = matchMedia('(pointer:coarse)').matches;
+async function snap(scale) {
+  const cv = await html2canvas($('#sheet'), {
+    scale, backgroundColor: '#ffffff',
+    ignoreElements: e => e.classList && e.classList.contains('noprint'),
+    onclone: d => {
+      d.querySelector('#rcpt').style.cssText = 'position:static;background:#fff;padding:0;overflow:visible';
+      d.querySelectorAll('body > *:not(#rcpt)').forEach(x => x.style.display = 'none');
+    }
+  });
+  const bl = await new Promise(res => cv.toBlob(res, 'image/png'));
+  if (!bl) throw new Error('The phone could not make the image');
+  return bl;
+}
 async function prep(name) {
-  const btn = $('#dl'); imgBlob = null; imgName = name;
-  btn.disabled = true; btn.textContent = 'Preparing image…';
+  const btn = $('#dl'), vw = $('#vw'); imgBlob = null; imgName = name;
+  btn.disabled = vw.disabled = true; btn.textContent = 'Preparing image…';
+  let err;
   try {
     if (document.fonts) await document.fonts.ready;
     $('#rcpt').scrollTop = 0;
-    const cv = await html2canvas($('#sheet'), {
-      scale: 2, backgroundColor: '#ffffff',
-      ignoreElements: e => e.classList && e.classList.contains('noprint'),
-      onclone: d => {
-        d.querySelector('#rcpt').style.cssText = 'position:static;background:#fff;padding:0;overflow:visible';
-        d.querySelectorAll('body > *:not(#rcpt)').forEach(x => x.style.display = 'none');
-      }
-    });
-    imgBlob = await new Promise(res => cv.toBlob(res, 'image/png'));
-    btn.textContent = touch ? 'Share or save image' : 'Download image'; btn.disabled = false;
-  } catch (e) { btn.textContent = 'Image failed. Use Print / PDF'; }
+    for (const sc of [2, 1]) { try { imgBlob = await snap(sc); break; } catch (e) { err = e; } }
+    if (!imgBlob) throw err || new Error('Image failed');
+    btn.textContent = touch ? 'Share or save image' : 'Download image'; btn.disabled = vw.disabled = false;
+  } catch (e) { btn.textContent = 'Image failed. Use Print / PDF'; $('#imgerr').textContent = 'Error: ' + ((e && e.message) || e); }
 }
 async function saveImg() {
   if (!imgBlob) return;
   const file = new File([imgBlob], imgName, { type: 'image/png' });
   if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: 'The Crib' }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(imgBlob), a = document.createElement('a');
   a.href = url; a.download = imgName; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+  if (touch) $('#imgerr').textContent = 'If nothing saved, tap "View image", then press and hold the picture.';
+}
+function viewImg() {
+  if (!imgBlob) return;
+  const url = URL.createObjectURL(imgBlob);
+  $('#sheet').innerHTML = `<p class="mute">Press and hold the image, then choose Save image or Share.</p><img src="${url}" alt="Booking image" style="width:100%;display:block;border:1.5px solid var(--line);border-radius:8px"><div class="row" style="margin-top:12px"><button onclick="$('#rcpt').hidden=true">Close</button></div>`;
 }
 
 $('#bgo').onclick = async () => {
