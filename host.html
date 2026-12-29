@@ -89,6 +89,15 @@ summary{cursor:pointer;font-weight:500}
     <label for="bn">Note</label><input id="bn" type="text" placeholder="Host block" maxlength="60">
     <p class="err" id="berr" role="alert"></p>
     <button class="p" id="bgo" type="button">Block these dates</button></details>
+  <details><summary>Add a booking (past or new)</summary>
+    <div class="two"><div><label for="an">Guest name</label><input id="an" type="text" maxlength="100"></div><div><label for="ac">Contact (optional)</label><input id="ac" type="text" maxlength="20"></div></div>
+    <div class="two"><div><label for="ag">Guests</label><input id="ag" type="number" min="1" max="10" value="4"></div><div><label for="as">Status</label><select id="as"><option value="completed">Completed (past stay)</option><option value="confirmed">Confirmed (upcoming)</option></select></div></div>
+    <div class="two"><div><label for="ai">Check-in date</label><input id="ai" type="date"></div><div><label for="ait">Check-in time</label><input id="ait" type="time" value="14:00"></div></div>
+    <div class="two"><div><label for="ao">Check-out date</label><input id="ao" type="date"></div><div><label for="aot">Check-out time</label><input id="aot" type="time" value="12:00"></div></div>
+    <div class="two"><div><label for="ap">Payment</label><select id="ap"><option value="full">Fully paid</option><option value="dp">Downpayment paid</option></select></div><div><label for="aq">Total (₱)</label><input id="aq" type="number" min="0"></div></div>
+    <label for="ax">Notes</label><input id="ax" type="text" maxlength="200" placeholder="e.g. 1 extra guest added on check-in day">
+    <p class="err" id="aerr" role="alert"></p>
+    <button class="p" id="ago" type="button">Add booking</button></details>
   <div class="tabs" id="tabs"></div>
   <p class="err" id="err" role="alert"></p>
   <div id="list"></div>
@@ -196,7 +205,7 @@ function render() {
 function card(b) {
   const c = calc(b), q = b.quoted_total ?? c.sum, d = b.downpayment_amount ?? Math.ceil(q / 2);
   const flags = [b.has_pets && 'Pets', b.has_day_visitors && 'Day visitors', b.has_event && 'Party / event'].filter(Boolean).map(f => `<span class="flag">${f}</span>`).join('');
-  const open = ['pending', 'quoted', 'confirmed'].includes(b.status);
+  const open = ['pending', 'quoted', 'confirmed'].includes(b.status), editable = open || b.status === 'completed';
   const ov = ['pending', 'quoted'].includes(b.status) ? data.filter(x => x.id !== b.id && x.check_in_date < b.check_out_date && b.check_in_date < x.check_out_date && ['pending', 'quoted', 'confirmed'].includes(x.status)) : [];
   const nc = ov.filter(x => x.status === 'confirmed').length, no = ov.length - nc;
   const warn = nc ? `<p class="flag warn">Overlaps a confirmed booking. These dates are no longer available.</p>` : no ? `<p class="flag warn">${no} other open request${no > 1 ? 's' : ''} for overlapping dates. First to pay gets the dates.</p>` : '';
@@ -205,31 +214,41 @@ function card(b) {
   <p><a href="tel:${esc(b.contact_number)}">${esc(b.contact_number)}</a> <span class="mute">· prefers ${esc(b.preferred_contact)}</span></p>
   <p><b>${pd(b.check_in_date)}, ${tl(b.check_in_time)}</b> to <b>${pd(b.check_out_date)}, ${tl(b.check_out_time)}</b><br><span class="mute">${c.n} night${c.n > 1 ? 's' : ''} · ${b.guests} guest${b.guests > 1 ? 's' : ''} · estimate ${peso(c.sum)}</span></p>
   ${warn}${flags ? `<p>${flags}</p>` : ''}${b.requests ? `<div class="req">${esc(b.requests)}</div>` : ''}
-  ${open ? `<div style="max-width:150px"><label>Guests (total)</label><input type="number" min="1" max="10" class="g" value="${b.guests}"></div>
+  ${editable ? `<div style="max-width:150px"><label>Guests (total)</label><input type="number" min="1" max="10" class="g" value="${b.guests}"></div>
   <div class="two"><div><label>Quote total (₱)</label><input type="number" min="0" class="q" value="${q}"></div>
   <div><label>Downpayment (₱)</label><input type="number" min="0" class="d" value="${d}"></div></div>
-  <label>Host notes</label><textarea class="n">${esc(b.host_notes || '')}</textarea>` : ''}
+  <label>Host notes</label><textarea class="n">${esc(b.host_notes || '')}</textarea>
+  <details class="ed"><summary>Edit name, dates and times</summary>
+  <div class="two"><div><label>Name</label><input type="text" class="en" maxlength="100" value="${esc(b.guest_name)}"></div><div><label>Contact</label><input type="text" class="ec" maxlength="20" value="${esc(b.contact_number)}"></div></div>
+  <div class="two"><div><label>Check-in date</label><input type="date" class="ci" value="${b.check_in_date}"></div><div><label>Check-in time</label><input type="time" class="ct" value="${b.check_in_time.slice(0, 5)}"></div></div>
+  <div class="two"><div><label>Check-out date</label><input type="date" class="co" value="${b.check_out_date}"></div><div><label>Check-out time</label><input type="time" class="ot" value="${b.check_out_time.slice(0, 5)}"></div></div></details>` : ''}
   <div class="acts">
     ${open ? `<button data-a="msg">Copy quote message</button>` : ''}
     ${b.status === 'pending' || b.status === 'quoted' ? `<button class="p" data-a="quote">Save quote</button><button data-a="qimg">Quote image</button><button class="b" data-a="confirm">Downpayment received</button><button class="b" data-a="paidfull">Paid in full</button>` : ''}
-    ${b.status === 'confirmed' ? `<button class="p" data-a="save">Save</button>${b.fully_paid ? '<button data-a="unfull">Undo fully paid</button>' : '<button class="b" data-a="full">Mark fully paid</button>'}<button class="b" data-a="complete">Mark completed</button>` : ''}
+    ${b.status === 'confirmed' || b.status === 'completed' ? `<button class="p" data-a="save">Save changes</button>${b.fully_paid ? '<button data-a="unfull">Undo fully paid</button>' : '<button class="b" data-a="full">Mark fully paid</button>'}${b.status === 'confirmed' ? '<button class="b" data-a="complete">Mark completed</button>' : ''}` : ''}
     ${b.status === 'confirmed' || b.status === 'completed' ? `<button data-a="receipt">Receipt image</button>` : ''}
     ${open ? `<button class="x" data-a="cancel">Cancel booking</button>` : ''}
   </div></article>`;
 }
 $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) { tab = t.dataset.t; render(); } });
 $('#list').addEventListener('input', e => {
-  if (!e.target.classList.contains('g')) return;
-  const el = e.target.closest('.bk'), b = data.find(x => x.id === el.dataset.id), g = +e.target.value;
-  if (!b || g < 1) return;
-  const c = calc({ ...b, guests: g });
+  if (!e.target.matches('.g,.ci,.co,.ct,.ot')) return;
+  const el = e.target.closest('.bk'), b = data.find(x => x.id === el.dataset.id); if (!b) return;
+  const v = k => el.querySelector(k)?.value;
+  const b2 = { ...b, guests: +v('.g') || b.guests, check_in_date: v('.ci') || b.check_in_date, check_out_date: v('.co') || b.check_out_date, check_in_time: v('.ct') || b.check_in_time, check_out_time: v('.ot') || b.check_out_time };
+  if (b2.check_out_date <= b2.check_in_date) return;
+  const c = calc(b2);
   el.querySelector('.q').value = c.sum; el.querySelector('.d').value = Math.ceil(c.sum / 2);
 });
 $('#list').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-a]'); if (!btn) return;
   const el = btn.closest('.bk'), b = data.find(x => x.id === el.dataset.id), a = btn.dataset.a;
   const val = k => el.querySelector(k);
-  const fields = () => ({ guests: +val('.g').value, quoted_total: +val('.q').value, downpayment_amount: +val('.d').value, host_notes: val('.n').value.trim() || null });
+  const fields = () => {
+    const o = { guests: +val('.g').value, quoted_total: +val('.q').value, downpayment_amount: +val('.d').value, host_notes: val('.n').value.trim() || null };
+    if (val('.ed')) Object.assign(o, { guest_name: val('.en').value.trim(), contact_number: val('.ec').value.trim(), check_in_date: val('.ci').value, check_in_time: val('.ct').value, check_out_date: val('.co').value, check_out_time: val('.ot').value });
+    return o;
+  };
   try {
     if (a === 'msg') return copyMsg({ ...b, guests: +val('.g').value || b.guests }, +val('.q').value, +val('.d').value);
     if (a === 'qimg') return sheet({ ...b, guests: +val('.g').value || b.guests }, 'quote', +val('.q').value, +val('.d').value);
@@ -342,6 +361,27 @@ $('#bgo').onclick = async () => {
     await api('/rest/v1/bookings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ guest_name: $('#bn').value.trim() || 'Host block', contact_number: '0000000', guests: 1, check_in_date: i, check_out_date: o, status: 'confirmed', rules_accepted: true, preferred_contact: 'text', host_notes: 'Manual block' }) });
     $('#bi').value = $('#bo').value = $('#bn').value = ''; tab = 'confirmed'; await load();
   } catch (ex) { err.textContent = /no_overlapping/.test(ex.message) ? 'Those dates overlap an existing booking.' : ex.message; }
+};
+
+function addCalc() {
+  const ci = $('#ai').value, co = $('#ao').value; if (!ci || !co || co <= ci) return;
+  $('#aq').value = calc({ guests: +$('#ag').value || 1, check_in_date: ci, check_out_date: co, check_in_time: $('#ait').value || '14:00', check_out_time: $('#aot').value || '12:00', created_at: ci }).sum;
+}
+['#ag', '#ai', '#ao', '#ait', '#aot'].forEach(s => $(s).addEventListener('input', addCalc));
+$('#ago').onclick = async () => {
+  const err = $('#aerr'); err.textContent = '';
+  const name = $('#an').value.trim(), ci = $('#ai').value, co = $('#ao').value, g = +$('#ag').value, total = +$('#aq').value;
+  if (name.length < 2) return err.textContent = 'Enter the guest name.';
+  if (!ci || !co || co <= ci) return err.textContent = 'Choose a check-in date and a later check-out date.';
+  if (!(g >= 1) || $('#aq').value === '') return err.textContent = 'Enter the number of guests and the total.';
+  const status = $('#as').value;
+  const body = { guest_name: name, contact_number: $('#ac').value.trim() || 'Not recorded', preferred_contact: 'text', guests: g, check_in_date: ci, check_out_date: co, check_in_time: $('#ait').value || '14:00', check_out_time: $('#aot').value || '12:00', status, rules_accepted: true, estimated_total: total, quoted_total: total, downpayment_amount: Math.ceil(total / 2), downpayment_paid: true, fully_paid: $('#ap').value === 'full', host_notes: $('#ax').value.trim() || 'Added manually' };
+  if (ci < new Date().toLocaleDateString('en-CA')) body.created_at = ci + 'T00:00:00+08:00';
+  try {
+    await api('/rest/v1/bookings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+    ['#an', '#ac', '#ai', '#ao', '#aq', '#ax'].forEach(s => $(s).value = '');
+    tab = status === 'completed' ? 'past' : 'confirmed'; await load();
+  } catch (ex) { err.textContent = /no_overlapping|exclusion/i.test(ex.message) ? 'Those dates overlap another confirmed booking.' : ex.message; }
 };
 
 if (sess) start();
