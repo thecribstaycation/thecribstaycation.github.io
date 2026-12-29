@@ -85,7 +85,7 @@ a.go{display:block;text-align:center;text-decoration:none}
 <section>
   <h2>2. Guests</h2>
   <div class="row" id="guests"></div>
-  <p class="hint">Rate covers up to 4 guests. Each extra guest (max 2) is ₱250 per night.</p>
+  <p class="hint">Rate covers up to 4 guests. Each extra guest (up to 8 guests in total) is ₱300 per night.</p>
 </section>
 
 <section>
@@ -148,7 +148,7 @@ const TURNSTILE_SITE_KEY = '0x4AAAAAAGwSC-zn5DaV3y63';
 const FB_URL = 'https://www.facebook.com/profile.php?id=61597185572442'; // your Facebook page link (or your m.me link)
 // ======================================================
 
-const RATE = 1999, EXTRA = 250, BASE_GUESTS = 4, STD_IN = 14, STD_OUT = 12;
+const RATE = 2299, EXTRA = 300, BASE_GUESTS = 4, STD_IN = 14, STD_OUT = 12;
 const $ = s => document.querySelector(s);
 const peso = n => '₱' + n.toLocaleString('en-PH');
 const pad = n => String(n).padStart(2, '0');
@@ -189,7 +189,7 @@ window.initTs = () => { S.ts = turnstile.render('#ts', { sitekey: TURNSTILE_SITE
 $('#fb').href = FB_URL; $('#again').onclick = () => location.reload();
 
 // guests
-for (let g = 1; g <= 6; g++) {
+for (let g = 1; g <= 8; g++) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.textContent = g; b.dataset.v = g;
   b.setAttribute('aria-pressed', g === S.guests);
