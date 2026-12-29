@@ -21,12 +21,17 @@ h1{font-size:30px;line-height:1.15;margin:12px 0 6px}
 .dow{font-size:12px;color:var(--mute);padding:4px 0}
 .d{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .d.past{color:#c3c0b6}
+.d.done{background:#efe3da;color:var(--brown);font-weight:500}
 .d.taken{background:var(--busy);color:#a09d92;text-decoration:line-through}
 .d.outonly{background:linear-gradient(135deg,transparent 50%,var(--busy) 50%)}
 .d.inonly{background:linear-gradient(135deg,var(--busy) 50%,transparent 50%)}
 .key{display:flex;gap:6px 14px;font-size:12px;color:var(--mute);margin-top:12px;flex-wrap:wrap}
 .key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.stats{display:flex;gap:10px;margin-bottom:14px}
+.stats div{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center}
+.stats b{display:block;font-size:26px;line-height:1.1;color:var(--brown)}
+.stats span{font-size:13px;color:var(--mute)}
 .go{display:block;margin-top:20px;padding:15px;text-align:center;border-radius:10px;background:var(--brown);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 :focus-visible{outline:3px solid var(--brown);outline-offset:2px}
 .msg{color:#b3261e;font-size:14px;margin:8px 0 0}
@@ -37,6 +42,7 @@ h1{font-size:30px;line-height:1.15;margin:12px 0 6px}
   <div class="bar"></div>
   <h1>Available dates</h1>
   <p class="sub">See which dates are open at The Crib, a private house in San Fernando, Pampanga.</p>
+  <div class="stats" id="stats" hidden></div>
   <div class="cal">
     <div class="cal-h"><button type="button" id="prev" aria-label="Previous month">‹</button><span id="mlabel"></span><button type="button" id="next" aria-label="Next month">›</button></div>
     <div class="grid" id="cal"></div>
@@ -45,8 +51,9 @@ h1{font-size:30px;line-height:1.15;margin:12px 0 6px}
       <span><i style="background:var(--busy)"></i>Booked</span>
       <span><i style="background:linear-gradient(135deg,var(--busy) 50%,#fff 50%)"></i>Check-in only</span>
       <span><i style="background:linear-gradient(135deg,#fff 50%,var(--busy) 50%)"></i>Check-out only</span>
+      <span><i style="background:#efe3da"></i>Hosted stay</span>
     </div>
-    <p class="hint">Example: if the 24th is booked, you can stay the 23rd and check out on the 24th, but you can’t check in on it.</p>
+    <p class="hint">Example: if the 24th is booked, you can stay the 23rd and check out on the 24th, but you can’t check in on it. Brown dates are stays we’ve already hosted.</p>
     <p class="msg" id="msg" role="alert"></p>
   </div>
   <a class="go" id="fb" href="#">Message us to book</a>
@@ -62,20 +69,21 @@ const pad = n => String(n).padStart(2, '0');
 const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const add = (s, n) => { const [a, b, c] = s.split('-').map(Number); const d = new Date(Date.UTC(a, b - 1, c)); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const now = new Date(), today = iso(now.getFullYear(), now.getMonth(), now.getDate());
-let y = now.getFullYear(), m = now.getMonth(), blocked = [];
+let y = now.getFullYear(), m = now.getMonth(), blocked = [], done = [], minIdx = y * 12 + m;
 $('#fb').href = FB_URL;
 
 const taken = d => blocked.some(b => b.check_in_date <= d && d < b.check_out_date);
+const doneNight = d => done.some(b => b.check_in_date <= d && d < b.check_out_date);
 
 function render() {
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
   $('#mlabel').textContent = first.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
-  $('#prev').disabled = y === now.getFullYear() && m === now.getMonth();
+  $('#prev').disabled = y * 12 + m <= minIdx;
   let h = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<div class="dow">${x}</div>`).join('') + '<div></div>'.repeat(first.getDay());
   for (let d = 1; d <= days; d++) {
     const k = iso(y, m, d), n = taken(k), p = taken(add(k, -1));
-    const c = k < today ? 'past' : n && p ? 'taken' : n ? 'outonly' : p ? 'inonly' : '';
-    const t = k < today ? 'past' : n && p ? 'booked' : n ? 'check-out only' : p ? 'check-in only' : 'available';
+    const c = k < today ? (doneNight(k) ? 'done' : 'past') : n && p ? 'taken' : n ? 'outonly' : p ? 'inonly' : '';
+    const t = k < today ? (doneNight(k) ? 'hosted stay' : 'past') : n && p ? 'booked' : n ? 'check-out only' : p ? 'check-in only' : 'available';
     h += `<div class="d ${c}" aria-label="${d}, ${t}">${d}</div>`;
   }
   $('#cal').innerHTML = h;
@@ -83,12 +91,25 @@ function render() {
 $('#prev').onclick = () => { m--; if (m < 0) { m = 11; y--; } render(); };
 $('#next').onclick = () => { if ((y - now.getFullYear()) * 12 + m - now.getMonth() >= 12) return; m++; if (m > 11) { m = 0; y++; } render(); };
 
+async function rpcGet(fn) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
+  if (!r.ok) throw new Error(fn);
+  return r.json();
+}
+function stats() {
+  if (!done.length) return;
+  const n = done.length, nights = done.reduce((t, b) => t + Math.round((new Date(b.check_out_date) - new Date(b.check_in_date)) / 864e5), 0);
+  $('#stats').innerHTML = `<div><b>${n}</b><span>stay${n > 1 ? 's' : ''} hosted</span></div><div><b>${nights}</b><span>night${nights > 1 ? 's' : ''} booked</span></div>`;
+  $('#stats').hidden = false;
+}
 (async () => {
+  try { blocked = await rpcGet('get_blocked_stays'); }
+  catch (e) { $('#msg').textContent = 'We couldn’t load the dates. Please refresh, or message us to check availability.'; }
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_blocked_stays`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
-    if (!r.ok) throw new Error();
-    blocked = await r.json();
-  } catch (e) { $('#msg').textContent = 'We couldn’t load the dates. Please refresh, or message us to check availability.'; }
+    done = await rpcGet('get_completed_stays');
+    if (done.length) { const f = done[0].check_in_date.split('-'); minIdx = Math.min(minIdx, +f[0] * 12 + (+f[1] - 1)); }
+    stats();
+  } catch (e) { done = []; }
   render();
 })();
 </script>
